@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文字画像ジェネレーター</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        /* 画像表示エリアの設定 */
+        #result-container {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px dashed #ccc;
+            background-color: #fafafa;
+            min-height: 50px;
+            /* 画像を等幅でなく、テキストのように自然に横並びにする設定 */
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end; /* 下揃え（ベースラインに合わせる場合） */
+        }
+        .char-img {
+            display: inline-block;
+            height: auto; /* 縦横比を維持 */
+            max-height: 64px; /* 必要に応じて表示サイズを調整してください */
+            image-rendering: pixelated; /* ドット絵をくっきり表示させる設定 */
+        }
+        .error-space {
+            display: inline-block;
+            color: #ccc;
+            font-size: 12px;
+            border: 1px dotted #ccc;
+            text-align: center;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>文字画像ジェネレーター</h2>
+    
+    <!-- フォルダ選択プルダウン -->
+    <div class="control-group">
+        <label for="folder-select">画像フォルダを選択：</label>
+        <select id="folder-select">
+            <option value="カルチ明朝16ドット">カルチ明朝16ドット</option>
+            <!-- 今後フォルダを増やす場合はここに追加します -->
+            <!-- <option value="別のフォルダ名">別のフォルダ名</option> -->
+        </select>
+    </div>
+
+    <!-- 文字列入力欄 -->
+    <div class="control-group">
+        <label for="text-input">文字列を入力：</label>
+        <input type="text" id="text-input" placeholder="ここに入力した文字列が画像になります" value="ありがとう">
+    </div>
+
+    <!-- 画像展開エリア -->
+    <label>出力結果：</label>
+    <div id="result-container"></div>
+</div>
+
+<script>
+    const textInput = document.getElementById('text-input');
+    const folderSelect = document.getElementById('folder-select');
+    const resultContainer = document.getElementById('result-container');
+
+    // 画像を生成して表示するメイン関数
+    function generateImageRow() {
+        // 現在の入力値と選択されたフォルダを取得
+        const text = textInput.value;
+        const selectedFolder = folderSelect.value;
+        
+        // 表示エリアをクリア
+        resultContainer.innerHTML = '';
+
+        // 入力された文字列を1文字ずつ処理
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i];
+
+            // 空白文字（スペース）の処理
+            if (char === ' ' || char === '　') {
+                const space = document.createElement('div');
+                space.className = 'error-space';
+                space.style.width = '16px'; // スペースの幅
+                space.style.height = '16px';
+                resultContainer.appendChild(space);
+                continue;
+            }
+
+            // img要素を作成
+            const img = document.createElement('img');
+            img.className = 'char-img';
+            
+            // GitHubリポジトリ内（またはローカル）の相対パスを設定
+            // 例: カルチ明朝16ドット/あ.png
+            img.src = `${encodeURIComponent(selectedFolder)}/${encodeURIComponent(char)}.png`;
+            img.alt = char;
+
+            // 画像が見つからなかった場合のフォールバック（文字化けやファイル不在対策）
+            img.onerror = function() {
+                // 画像の代わりに枠と文字を表示（バツ印などの代わりに）
+                const fallback = document.createElement('div');
+                fallback.className = 'error-space';
+                fallback.style.width = '16px';
+                fallback.style.height = '16px';
+                fallback.style.lineHeight = '16px';
+                fallback.innerText = char;
+                if(img.parentNode) {
+                    img.parentNode.replaceChild(fallback, img);
+                }
+            };
+
+            resultContainer.appendChild(img);
+        }
+    }
+
+    // イベントリスナーの登録（入力変更時、プルダウン切り替え時に即座に反映）
+    textInput.addEventListener('input', generateImageRow);
+    folderSelect.addEventListener('change', generateImageRow);
+
+    // 初期表示
+    window.addEventListener('DOMContentLoaded', generateImageRow);
+</script>
+
+</body>
+</html>
